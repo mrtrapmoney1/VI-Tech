@@ -1,0 +1,203 @@
+<main class="p-4 sm:p-6 lg:p-8 min-h-screen flex items-start justify-center">
+  <div class="w-full max-w-4xl">
+    <div class="bg-white rounded-2xl shadow-lg border border-gray-200/80 overflow-hidden animate-fade-in">
+      <!-- Header -->
+      <div class="bg-gray-50/70 p-6 border-b border-gray-200/80">
+          <div class="flex justify-between items-start">
+          <div>
+            <h1 class="text-2xl font-bold text-gray-800">Metro TV & Appliance</h1>
+            <h2 class="text-3xl font-bold text-red-700 mt-1">Virtual Technician</h2>
+          </div>
+        </div>
+        <p class="mt-3 text-gray-600 leading-relaxed">
+          Describe your appliance's issue to receive a preliminary diagnosis. This tool uses our extensive repair database and Google to identify potential problems and offer simple, safe DIY steps.
+        </p>
+      </div>
+
+      <div class="p-6">
+        <div class="border-b border-gray-200 mb-6">
+          <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+            <button (click)="switchToFormView()" [class]="currentView() === 'form' ? 'border-red-700 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+              New Diagnosis
+            </button>
+            <button (click)="switchToHistoryView()" [class]="currentView() === 'history' ? 'border-red-700 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+              History
+            </button>
+          </nav>
+        </div>
+
+        @if (currentView() === 'form') {
+          <!-- Main Input Form -->
+          @if (!showResponseCard()) {
+            <form (submit)="getDiagnosis()" class="animate-fade-in">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div>
+                  <label for="make" class="block text-sm font-medium text-gray-700 mb-1">Make / Brand</label>
+                  <input id="make" type="text" [value]="make()" (input)="make.set($any($event.target).value)" placeholder="e.g., Samsung, GE" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white">
+                </div>
+                <div>
+                  <label for="type" class="block text-sm font-medium text-gray-700 mb-1">Appliance Type</label>
+                  <input id="type" type="text" [value]="type()" (input)="type.set($any($event.target).value)" placeholder="e.g., Refrigerator, Washer" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white">
+                </div>
+                <div>
+                  <label for="model" class="block text-sm font-medium text-gray-700 mb-1">Model Number (Optional)</label>
+                  <input id="model" type="text" [value]="model()" (input)="model.set($any($event.target).value)" placeholder="e.g., RF28R7351SR" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white">
+                </div>
+              </div>
+
+              <div class="mt-6">
+                <label for="yearsOwned" class="block text-sm font-medium text-gray-700 mb-1">Is the appliance under 1 year old? (Optional)</label>
+                <select id="yearsOwned" [value]="yearsOwned()" (change)="yearsOwned.set($any($event.target).value)" class="w-full sm:w-1/2 lg:w-1/3 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white">
+                  <option value="">Select an option</option>
+                  <option value="Yes, under 1 year">Yes</option>
+                  <option value="No, 1-5 years">No, it's 1-5 years old</option>
+                  <option value="No, over 5 years">No, it's over 5 years old</option>
+                </select>
+              </div>
+
+              <div class="mt-6">
+                <label for="complaint" class="block text-sm font-medium text-gray-700 mb-1">Describe the Problem</label>
+                <textarea id="complaint" rows="4" [value]="complaint()" (input)="complaint.set($any($event.target).value)" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white" placeholder="Example: My refrigerator is not cooling, but the freezer seems to be working fine. I can hear a humming noise from the back."></textarea>
+              </div>
+
+              <div class="mt-6 flex flex-col sm:flex-row items-center justify-end gap-4">
+                <button type="submit" [disabled]="isLoading()" class="w-full sm:w-auto px-6 py-3 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors disabled:bg-red-400 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                  @if (isLoading()) {
+                    <div class="h-5 w-5 border-2 border-white/40 border-t-white rounded-full animate-spin"></div>
+                    <span>Diagnosing...</span>
+                  } @else {
+                    <span>Get Diagnosis</span>
+                  }
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- Response Area -->
+          @if (showResponseCard()) {
+            <div class="animate-fade-in">
+              <!-- Follow-up Question -->
+              @if (followUpQuestion()) {
+                <div class="p-4 rounded-lg">
+                  <p class="text-base font-medium text-gray-800 mb-4">{{ followUpQuestion() }}</p>
+                  <form (submit)="submitFollowUp()">
+                    <textarea rows="3" [value]="followUpAnswer()" (input)="followUpAnswer.set($any($event.target).value)" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black bg-white" placeholder="Provide your answer here..."></textarea>
+                    <div class="mt-4 flex justify-end">
+                      <button type="submit" [disabled]="isLoading()" class="px-6 py-3 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors disabled:bg-red-400 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                        @if (isLoading()) {
+                          <div class="h-5 w-5 border-2 border-white/40 border-t-white rounded-full animate-spin"></div>
+                          <span>Analyzing...</span>
+                        } @else {
+                          <span>Submit Answer</span>
+                        }
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              }
+
+              <!-- Final Diagnosis -->
+              @if (diagnosisResponse()) {
+                <div>
+                    <h2 class="text-2xl font-bold text-red-700 border-b border-gray-200 pb-3 mb-4">Preliminary Diagnosis</h2>
+                    
+                    @if (tldr()) {
+                      <div class="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Diagnosis Summary</h3>
+                        <div [innerHTML]="tldr()"></div>
+                      </div>
+                    }
+
+                    @if (fullDiagnosis()) {
+                      @if (!isExpanded()) {
+                        <button (click)="isExpanded.set(true)" class="mt-4 text-red-700 hover:text-red-800 font-semibold text-sm transition-colors">
+                          Continue reading...
+                        </button>
+                      } @else {
+                        <div class="mt-6 pt-6 border-t animate-fade-in prose max-w-none" [innerHTML]="fullDiagnosis()"></div>
+                      }
+                    }
+                </div>
+              }
+
+              <!-- Error Message -->
+              @if (error()) {
+                <div class="bg-red-100 border-l-4 border-red-500 text-red-800 p-4 rounded-md" role="alert">
+                  <p class="font-bold">Error</p>
+                  <p>{{ error() }}</p>
+                </div>
+              }
+
+              <!-- Action Buttons -->
+              <div class="mt-8 pt-6 border-t border-gray-200/80 flex justify-between items-center flex-wrap gap-4">
+                  <button (click)="startNewDiagnosis()" class="px-6 py-3 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                      Start New Diagnosis
+                  </button>
+                  <div class="flex items-center gap-4">
+                    @if (diagnosisResponse()) {
+                        <button (click)="printDiagnosis()" class="px-6 py-3 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
+                                <path fill-rule="evenodd" d="M5 2.75C5 1.784 5.784 1 6.75 1h6.5c.966 0 1.75.784 1.75 1.75v3.552c.377.135.74.34 1.056.597C17.438 8.82 18 9.944 18 11.25v.25a.75.75 0 0 1-1.5 0V11.25c0-.624-.31-1.22-.84-1.608a.75.75 0 0 1-.36-1.002A3.249 3.249 0 0 0 16.5 6.302v-3.552A.25.25 0 0 0 16.25 2.5h-6.5a.25.25 0 0 0-.25.25v3.552c-.377.135-.74.34-1.056.597C6.562 8.82 6 9.944 6 11.25v.25a.75.75 0 0 1-1.5 0V11.25c0-.624-.31-1.22-.84-1.608a.75.75 0 0 1-.36-1.002A3.249 3.249 0 0 0 4.5 6.302V2.75ZM2.75 9A.75.75 0 0 0 2 9.75v.25c0 1.506.797 2.845 2 3.566v2.684A1.75 1.75 0 0 0 5.75 18h8.5A1.75 1.75 0 0 0 16 16.25v-2.684c1.203-.72 2-2.06 2-3.566v-.25A.75.75 0 0 0 17.25 9h-2.5a.75.75 0 0 0 0 1.5h.5c.19 0 .374.032.55.093a2.5 2.5 0 0 1-1.1 1.835.75.75 0 0 0-.45.707v3.065h-2.5v-3.065a.75.75 0 0 0-.45-.707 2.5 2.5 0 0 1-1.1-1.835c.176-.061.36-.093.55-.093h.5a.75.75 0 0 0 0-1.5h-2.5Z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span>Print</span>
+                        </button>
+                    }
+                    @if (diagnosisResponse() && !wasJustSaved()) {
+                        <button (click)="saveCurrentDiagnosis()" class="px-6 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            Save Diagnosis
+                        </button>
+                    }
+                    @if(wasJustSaved()) {
+                        <span class="px-6 py-3 text-sm font-semibold text-green-800 bg-green-100 rounded-lg">
+                            Saved!
+                        </span>
+                    }
+                  </div>
+              </div>
+            </div>
+          }
+        }
+
+        @if (currentView() === 'history') {
+          <div class="animate-fade-in">
+            <h2 class="text-2xl font-bold text-red-700 mb-4">Diagnosis History</h2>
+            @if (savedDiagnoses().length === 0) {
+              <p class="text-gray-600">You have no saved diagnoses yet.</p>
+            } @else {
+              <div class="space-y-4">
+                @for (diag of savedDiagnoses(); track $index) {
+                  <div class="border border-gray-200 rounded-lg">
+                    <button (click)="toggleSavedDiagnosis($index)" class="w-full text-left p-4 bg-gray-50 hover:bg-gray-100 rounded-t-lg">
+                      <p class="font-semibold text-gray-800">{{ diag.date }} - {{ diag.make }} {{ diag.type }}</p>
+                      <p class="text-sm text-gray-600 truncate">{{ diag.complaint }}</p>
+                    </button>
+                    @if (selectedDiagnosisIndex() === $index) {
+                        <div class="p-4 border-t border-gray-200 animate-fade-in">
+                          <h3 class="text-lg font-semibold text-gray-800 mb-2">Diagnosis Summary</h3>
+                          <div class="p-4 bg-slate-50 border border-slate-200 rounded-lg prose max-w-none" [innerHTML]="diag.tldr"></div>
+                          <div class="mt-4 pt-4 border-t prose max-w-none" [innerHTML]="diag.fullDiagnosis"></div>
+                        </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+      
+      <!-- Contact & Disclaimer Footer -->
+      <div class="bg-gray-50/70 p-6 border-t border-gray-200/80">
+          <div class="mb-4">
+              <h4 class="font-semibold text-sm text-gray-800">Contact Us</h4>
+              <p class="text-sm text-gray-600">
+                  For service or questions, call <a href="tel:402-466-9090" class="text-red-700 hover:underline font-medium">402-466-9090</a> or email <a href="mailto:service@metrotv-audiotech.com" class="text-red-700 hover:underline font-medium">service@metrotv-audiotech.com</a>.
+              </p>
+          </div>
+          <p class="text-xs text-gray-500">
+              <strong>Disclaimer:</strong> This diagnosis is a preliminary analysis based on the information provided and our historical repair data. It is intended to offer insight into potential issues and is not a substitute for a professional, in-person inspection. If dispatched, our technicians may bring common parts based on this triage to aim for a single-visit repair.
+          </p>
+      </div>
+    </div>
+  </div>
+</main>

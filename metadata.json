@@ -1,0 +1,5 @@
+{
+  "name": "Virtual AI Technician",
+  "description": "An intelligent chatbot that helps you diagnose potential issues with your home appliances by leveraging a vast database of repair history. Get a better understanding of what might be wrong before the technician arrives.",
+  "requestFramePermissions": []
+}
